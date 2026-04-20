@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>mrpcchat</title>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+
+  <style>
+    :root{
+      --bg:#0a0a0a;
+      --panel:#111;
+      --soft:#bdbdbd;
+      --line:#222;
+      --white:#fff;
+    }
+
+    *{margin:0;padding:0;box-sizing:border-box;}
+
+    body{
+      font-family:Segoe UI;
+      background:var(--bg);
+      color:var(--white);
+      overflow:hidden;
+    }
+
+    /* TOP BAR */
+    .topbar{
+      height:60px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:0 15px;
+      border-bottom:1px solid var(--line);
+      background:rgba(0,0,0,0.8);
+      backdrop-filter:blur(10px);
+    }
+
+    .logo{
+      font-weight:bold;
+      letter-spacing:2px;
+      animation:logo 3s infinite;
+    }
+
+    @keyframes logo{
+      0%,100%{transform:scale(1);}
+      50%{transform:scale(1.1);opacity:0.7;}
+    }
+
+    .tabs{
+      display:flex;
+      gap:15px;
+    }
+
+    .tab{
+      cursor:pointer;
+      font-size:14px;
+      color:var(--soft);
+      transition:.3s;
+    }
+
+    .tab:hover{
+      color:white;
+      transform:translateY(-2px);
+    }
+
+    .tab.active{
+      color:white;
+      border-bottom:2px solid white;
+    }
+
+    /* PROFILE */
+    .profile{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+
+    .avatar{
+      width:35px;
+      height:35px;
+      border-radius:50%;
+      object-fit:cover;
+      border:2px solid white;
+      transition:.3s;
+    }
+
+    .avatar:hover{
+      transform:scale(1.2) rotate(5deg);
+      box-shadow:0 0 10px white;
+    }
+
+    /* MAIN */
+    #container{
+      display:flex;
+      height:calc(100vh - 60px);
+    }
+
+    /* LEFT */
+    #side{
+      width:250px;
+      border-right:1px solid var(--line);
+      padding:10px;
+    }
+
+    #side input{
+      width:100%;
+      padding:10px;
+      margin-bottom:10px;
+      background:#111;
+      border:1px solid #333;
+      color:white;
+    }
+
+    #side button{
+      width:100%;
+      padding:10px;
+      margin-bottom:10px;
+      background:white;
+      color:black;
+      border:none;
+      cursor:pointer;
+      transition:.3s;
+    }
+
+    #side button:hover{
+      background:#ddd;
+      transform:scale(1.03);
+    }
+
+    /* CHAT */
+    #chat{
+      flex:1;
+      display:flex;
+      flex-direction:column;
+    }
+
+    #messages{
+      flex:1;
+      overflow:auto;
+      padding:15px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    .msg{
+      max-width:70%;
+      padding:10px;
+      border-radius:12px;
+      animation:pop .2s ease;
+      border:1px solid #222;
+    }
+
+    @keyframes pop{
+      from{transform:scale(0.9);opacity:0;}
+      to{transform:scale(1);opacity:1;}
+    }
+
+    .me{
+      margin-left:auto;
+      background:white;
+      color:black;
+    }
+
+    .other{
+      background:#111;
+    }
+
+    .msgHeader{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      font-size:12px;
+      opacity:.7;
+      margin-bottom:5px;
+    }
+
+    .msgAvatar{
+      width:20px;
+      height:20px;
+      border-radius:50%;
+    }
+
+    .time{
+      font-size:10px;
+      opacity:.5;
+    }
+
+    /* INPUT */
+    #inputBar{
+      display:flex;
+      padding:10px;
+      border-top:1px solid #222;
+      gap:10px;
+    }
+
+    #inputBar input{
+      flex:1;
+      padding:10px;
+      background:#111;
+      border:1px solid #333;
+      color:white;
+    }
+
+    #inputBar button{
+      background:white;
+      color:black;
+      border:none;
+      padding:10px 15px;
+      cursor:pointer;
+      transition:.3s;
+    }
+
+    #inputBar button:hover{
+      transform:scale(1.1);
+    }
+
+    /* ANIMATION ICONS BAR */
+    .icons{
+      display:flex;
+      gap:10px;
+      font-size:18px;
+    }
+
+    .icon{
+      cursor:pointer;
+      transition:.3s;
+    }
+
+    .icon:hover{
+      transform:scale(1.3) rotate(10deg);
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">MR PC CHAT</div>
+
+  <div class="tabs">
+    <div class="tab active">💬 Chat</div>
+  </div>
+
+  <div class="profile">
+    <img id="avatar" class="avatar" src="https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6">
+    <input type="file" id="avatarInput" style="display:none;">
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="container">
+
+  <div id="side">
+    <input id="name" placeholder="Pseudo">
+    <input id="room" placeholder="Room">
+    <button onclick="joinRoom()">Rejoindre</button>
+    <button onclick="leaveRoom()">Quitter</button>
+  </div>
+
+  <div id="chat">
+
+    <div id="messages"></div>
+
+    <div id="inputBar">
+      <input id="msg" placeholder="Message">
+      <button onclick="send()">➤</button>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSy...",
+ authDomain:"mr-pc-chat.firebaseapp.com",
+ databaseURL:"https://mr-pc-chat-default-rtdb.firebaseio.com",
+ projectId:"mr-pc-chat",
+ storageBucket:"mr-pc-chat.appspot.com"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+const storage=firebase.storage();
+
+let name=localStorage.getItem("name")||prompt("Pseudo");
+let avatar=localStorage.getItem("avatar")||"https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6";
+
+localStorage.setItem("name",name);
+document.getElementById("name").value=name;
+document.getElementById("avatar").src=avatar;
+
+/* AVATAR UPLOAD */
+document.getElementById("avatar").onclick=()=>{
+ document.getElementById("avatarInput").click();
+};
+
+document.getElementById("avatarInput").onchange=(e)=>{
+ let file=e.target.files[0];
+ let ref=storage.ref("avatars/"+Date.now()+file.name);
+
+ ref.put(file).then(()=>{
+  ref.getDownloadURL().then(url=>{
+   avatar=url;
+   localStorage.setItem("avatar",url);
+   document.getElementById("avatar").src=url;
+  });
+ });
+};
+
+let room=null;
+
+function joinRoom(){
+ room=document.getElementById("room").value;
+
+ db.ref("rooms/"+room+"/messages").on("child_added",snap=>{
+  show(snap.val());
+ });
+}
+
+function show(d){
+ let div=document.createElement("div");
+ div.className="msg "+(d.name==name?"me":"other");
+
+ div.innerHTML=`
+ <div class="msgHeader">
+ <img class="msgAvatar" src="${d.avatar||avatar}">
+ <b>${d.name}</b>
+ <span class="time">${new Date(d.time).toLocaleTimeString()}</span>
+ </div>
+ ${d.text}
+ `;
+
+ messages.appendChild(div);
+ messages.scrollTop=999999;
+}
+
+function send(){
+ if(!room)return;
+
+ let text=msg.value;
+ if(!text)return;
+
+ db.ref("rooms/"+room+"/messages").push({
+  name:name,
+  avatar:avatar,
+  text:text,
+  time:Date.now()
+ });
+
+ msg.value="";
+}
+
+function leaveRoom(){
+ messages.innerHTML="";
+ room=null;
+}
+</script>
+
+</body>
+</html>
